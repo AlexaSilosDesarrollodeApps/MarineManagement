@@ -122,9 +122,9 @@ fun PantallaRecordatorios(onCalendario: () -> Unit) {
             contentDescription = "Botón de emergencia",
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.60f)
+                .fillMaxHeight(0.84f)
                 .align(Alignment.TopCenter)
-                .offset(y = maxHeight * 0.45f),
+                .offset(y = maxHeight * 0.42f),
             contentScale = ContentScale.Fit
         )
 
@@ -184,7 +184,7 @@ fun PantallaConFondo(
     }
 }
 
-// Área táctil invisible definida como fracciones (0f..1f) del tamaño de la pantalla.
+// Definiendo el área táctil
 @Composable
 fun BoxWithConstraintsScope.ZonaTactil(
     left: Float,
@@ -259,7 +259,7 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
     ) {
-        // Emergency panel background
+        // Cuadro de emergencia
         Image(
             painter = painterResource(R.drawable.contactos_cuadro),
             contentDescription = "Contactos de emergencia",
@@ -267,7 +267,7 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
             contentScale = ContentScale.FillBounds
         )
 
-        // Original contact slot artwork
+        // Los tres slots de los contactos
         Image(
             painter = painterResource(R.drawable.contacto1),
             contentDescription = "Contacto 1",
@@ -289,7 +289,7 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
             contentScale = ContentScale.FillBounds
         )
 
-        // Display saved contact information
+        // Aquí se muestra la info guardada de cada contacto
         contacts.forEachIndexed { index, contact ->
 
             if (contact != null) {
@@ -338,7 +338,7 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
             }
         }
 
-        // Invisible touch areas for the three slots
+        // áreas clickeables
         val slotPositions = listOf(
             0.35f to 0.48f,
             0.52f to 0.64f,
@@ -364,7 +364,7 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
             )
         }
 
-        // Close button (initial position; can be adjusted later)
+        // Cerrar botón xdxd
         TextButton(
             onClick = onCerrar,
             modifier = Modifier.offset(
@@ -376,7 +376,7 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
         }
     }
 
-    // Options for an occupied contact slot
+    // Opciones de editar, llamar o cancelar a cada contacto
     if (selectedIndex != -1) {
 
         val contact = contacts[selectedIndex]
@@ -436,7 +436,7 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
         )
     }
 
-    // Contact editor
+    // Editar contacto
     if (editingIndex != -1) {
 
         AlertDialog(
