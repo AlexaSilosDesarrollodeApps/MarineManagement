@@ -3,17 +3,6 @@ package com.example.marinemanagement
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -28,23 +17,20 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import com.example.marinemanagement.ui.theme.MarineManagementTheme
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.marinemanagement.ui.theme.MarineManagementTheme
+
 
 enum class Pantalla { Inicio, Principal, Calendario }
 // Estas son las tres pantallas de la aplicación
@@ -112,11 +98,17 @@ fun PantallaInicio(onIniciar: () -> Unit) {
         )
     }
 }
+
 @Composable
 fun PantallaRecordatorios(onCalendario: () -> Unit) {
     var mostrarEmergencia by rememberSaveable {
         mutableStateOf(false)
     }
+
+    BackHandler(enabled = mostrarEmergencia) {
+        mostrarEmergencia = false
+    }
+
     PantallaConFondo(R.drawable.pantalla2) {
         Image(
             painter = painterResource(R.drawable.titulo_recordatorios),
@@ -124,24 +116,29 @@ fun PantallaRecordatorios(onCalendario: () -> Unit) {
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.FillBounds
         )
+
         Image(
             painter = painterResource(R.drawable.boton_emergencia),
             contentDescription = "Botón de emergencia",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.FillBounds
         )
+
         Image(
             painter = painterResource(R.drawable.boton_calendario),
             contentDescription = "Calendario",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.FillBounds
         )
-        // Zona táctil sobre el texto "CALENDARIO"
+
         ZonaTactil(
-            left = 0.15f, top = 0.10f, right = 0.85f, bottom = 0.22f,
+            left = 0.15f,
+            top = 0.10f,
+            right = 0.85f,
+            bottom = 0.22f,
             onClick = onCalendario
         )
-        // Zona táctil del botón de emergencia
+
         ZonaTactil(
             left = 0.28f,
             top = 0.35f,
@@ -151,16 +148,17 @@ fun PantallaRecordatorios(onCalendario: () -> Unit) {
                 mostrarEmergencia = true
             }
         )
-    }
 
-    if (mostrarEmergencia) {
-        EmergenciaDialog(
-            onCerrar = {
-                mostrarEmergencia = false
-            }
-        )
+        if (mostrarEmergencia) {
+            EmergenciaPanel(
+                onCerrar = {
+                    mostrarEmergencia = false
+                }
+            )
+        }
     }
 }
+
 @Composable
 fun PantallaCalendario() {
     PantallaConFondo(R.drawable.pantalla3)
@@ -210,7 +208,7 @@ data class EmergencyContact(
 )
 
 @Composable
-fun EmergenciaDialog(onCerrar: () -> Unit) {
+fun EmergenciaPanel(onCerrar: () -> Unit) {
 
     val context = LocalContext.current
 
@@ -221,7 +219,6 @@ fun EmergenciaDialog(onCerrar: () -> Unit) {
         )
     }
 
-    // Load the three saved contacts
     val contacts = remember {
         mutableStateListOf<EmergencyContact?>().apply {
             repeat(3) { index ->
@@ -229,15 +226,21 @@ fun EmergenciaDialog(onCerrar: () -> Unit) {
                 val phone = preferences.getString("phone_$index", null)
 
                 add(
-                    if (name != null && phone != null)
+                    if (name != null && phone != null) {
                         EmergencyContact(name, phone)
-                    else null
+                    } else {
+                        null
+                    }
                 )
             }
         }
     }
 
     var editingIndex by rememberSaveable {
+        mutableStateOf(-1)
+    }
+
+    var selectedIndex by rememberSaveable {
         mutableStateOf(-1)
     }
 
@@ -249,163 +252,281 @@ fun EmergenciaDialog(onCerrar: () -> Unit) {
         mutableStateOf("")
     }
 
-    AlertDialog(
-        onDismissRequest = onCerrar,
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        // Emergency panel background
+        Image(
+            painter = painterResource(R.drawable.contactos_cuadro),
+            contentDescription = "Contactos de emergencia",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.FillBounds
+        )
 
-        title = {
-            Text(
-                if (editingIndex == -1)
-                    "Emergency Contacts"
-                else
-                    "Contact Information"
+        // Original contact slot artwork
+        Image(
+            painter = painterResource(R.drawable.contacto1),
+            contentDescription = "Contacto 1",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.FillBounds
+        )
+
+        Image(
+            painter = painterResource(R.drawable.contacto2),
+            contentDescription = "Contacto 2",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.FillBounds
+        )
+
+        Image(
+            painter = painterResource(R.drawable.contacto3),
+            contentDescription = "Contacto 3",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.FillBounds
+        )
+
+        // Display saved contact information
+        contacts.forEachIndexed { index, contact ->
+
+            if (contact != null) {
+                val slotTop = when (index) {
+                    0 -> 0.35f
+                    1 -> 0.52f
+                    else -> 0.68f
+                }
+
+                val slotHeight = when (index) {
+                    0 -> 0.13f
+                    1 -> 0.12f
+                    else -> 0.12f
+                }
+
+                Box(
+                    modifier = Modifier
+                        .offset(
+                            x = maxWidth * 0.175f,
+                            y = maxHeight * slotTop
+                        )
+                        .size(
+                            width = maxWidth * 0.65f,
+                            height = maxHeight * slotHeight
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = contact.name,
+                            fontSize = 18.sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
+                        )
+
+                        Text(
+                            text = contact.phone,
+                            fontSize = 14.sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        // Invisible touch areas for the three slots
+        val slotPositions = listOf(
+            0.35f to 0.48f,
+            0.52f to 0.64f,
+            0.68f to 0.80f
+        )
+
+        slotPositions.forEachIndexed { index, position ->
+
+            ZonaTactil(
+                left = 0.175f,
+                top = position.first,
+                right = 0.825f,
+                bottom = position.second,
+                onClick = {
+                    if (contacts[index] == null) {
+                        contactName = ""
+                        contactPhone = ""
+                        editingIndex = index
+                    } else {
+                        selectedIndex = index
+                    }
+                }
             )
-        },
+        }
 
-        text = {
-            if (editingIndex == -1) {
+        // Close button (initial position; can be adjusted later)
+        TextButton(
+            onClick = onCerrar,
+            modifier = Modifier.offset(
+                x = maxWidth * 0.72f,
+                y = maxHeight * 0.30f
+            )
+        ) {
+            Text("Cerrar")
+        }
+    }
 
+    // Options for an occupied contact slot
+    if (selectedIndex != -1) {
+
+        val contact = contacts[selectedIndex]
+
+        AlertDialog(
+            onDismissRequest = {
+                selectedIndex = -1
+            },
+            title = {
+                Text(contact?.name ?: "Contacto")
+            },
+            text = {
+                Text("¿Qué deseas hacer?")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val index = selectedIndex
+
+                        contactName = contacts[index]?.name ?: ""
+                        contactPhone = contacts[index]?.phone ?: ""
+
+                        selectedIndex = -1
+                        editingIndex = index
+                    }
+                ) {
+                    Text("Editar")
+                }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(
+                        onClick = {
+                            contact?.let {
+                                val intent = Intent(
+                                    Intent.ACTION_DIAL,
+                                    Uri.parse("tel:${it.phone}")
+                                )
+                                context.startActivity(intent)
+                            }
+
+                            selectedIndex = -1
+                        }
+                    ) {
+                        Text("Llamar")
+                    }
+
+                    TextButton(
+                        onClick = {
+                            selectedIndex = -1
+                        }
+                    ) {
+                        Text("Cancelar")
+                    }
+                }
+            }
+        )
+    }
+
+    // Contact editor
+    if (editingIndex != -1) {
+
+        AlertDialog(
+            onDismissRequest = {
+                editingIndex = -1
+            },
+            title = {
+                Text("Información del contacto")
+            },
+            text = {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Choose one of your three contacts:")
-
-                    contacts.forEachIndexed { index, contact ->
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-
-                            TextButton(
-                                onClick = {
-                                    editingIndex = index
-                                    contactName = contact?.name ?: ""
-                                    contactPhone = contact?.phone ?: ""
-                                }
-                            ) {
-                                Text(
-                                    contact?.name
-                                        ?: "Add Contact ${index + 1}"
-                                )
-                            }
-
-                            if (contact != null) {
-                                TextButton(
-                                    onClick = {
-                                        val intent = Intent(
-                                            Intent.ACTION_DIAL,
-                                            Uri.parse("tel:${contact.phone}")
-                                        )
-                                        context.startActivity(intent)
-                                    }
-                                ) {
-                                    Text("Call")
-                                }
-                            }
-                        }
-                    }
-                }
-
-            } else {
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-
                     OutlinedTextField(
                         value = contactName,
-                        onValueChange = { contactName = it },
-                        label = { Text("Contact name") },
+                        onValueChange = {
+                            contactName = it
+                        },
+                        label = {
+                            Text("Nombre")
+                        },
                         singleLine = true
                     )
 
                     OutlinedTextField(
                         value = contactPhone,
-                        onValueChange = { contactPhone = it },
-                        label = { Text("Phone number") },
+                        onValueChange = {
+                            contactPhone = it
+                        },
+                        label = {
+                            Text("Número telefónico")
+                        },
                         singleLine = true
                     )
                 }
-            }
-        },
-
-        confirmButton = {
-
-            TextButton(
-                onClick = {
-
-                    if (editingIndex == -1) {
-                        onCerrar()
-                    } else {
-
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
                         if (
                             contactName.isNotBlank() &&
                             contactPhone.isNotBlank()
                         ) {
+                            val index = editingIndex
 
                             val contact = EmergencyContact(
                                 contactName.trim(),
                                 contactPhone.trim()
                             )
 
-                            contacts[editingIndex] = contact
+                            contacts[index] = contact
 
                             preferences.edit()
-                                .putString(
-                                    "name_$editingIndex",
-                                    contact.name
-                                )
-                                .putString(
-                                    "phone_$editingIndex",
-                                    contact.phone
-                                )
+                                .putString("name_$index", contact.name)
+                                .putString("phone_$index", contact.phone)
                                 .apply()
 
                             editingIndex = -1
                         }
                     }
+                ) {
+                    Text("Guardar")
                 }
-            ) {
-                Text(
-                    if (editingIndex == -1) "Close" else "Save"
-                )
-            }
-        },
-
-        dismissButton = {
-
-            if (editingIndex != -1) {
-
+            },
+            dismissButton = {
                 Row {
-
                     TextButton(
                         onClick = {
                             editingIndex = -1
                         }
                     ) {
-                        Text("Cancel")
+                        Text("Cancelar")
                     }
 
                     if (contacts[editingIndex] != null) {
-
                         TextButton(
                             onClick = {
+                                val index = editingIndex
 
-                                contacts[editingIndex] = null
+                                contacts[index] = null
 
                                 preferences.edit()
-                                    .remove("name_$editingIndex")
-                                    .remove("phone_$editingIndex")
+                                    .remove("name_$index")
+                                    .remove("phone_$index")
                                     .apply()
 
                                 editingIndex = -1
                             }
                         ) {
-                            Text("Delete")
+                            Text("Eliminar")
                         }
                     }
                 }
             }
-        }
-    )
+        )
+    }
 }
