@@ -33,7 +33,6 @@ import com.example.marinemanagement.ui.theme.MarineManagementTheme
 
 enum class Pantalla { Inicio, Principal, Calendario }
 // Estas son las tres pantallas de la aplicación
-//test de conexion 5
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,27 +83,44 @@ fun MarineManagementApp() {
 @Composable
 fun PantallaInicio(onIniciar: () -> Unit) {
     PantallaConFondo(R.drawable.pantalla1) {
-        // Botón invisible sobre el texto
+        // Texto "Toca para iniciar .." (PNG transparente del mismo tamaño que la pantalla)
+        Image(
+            painter = painterResource(R.drawable.toca_iniciar),
+            contentDescription = "Toca para iniciar",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.FillBounds
+        )
+        // Zona táctil sobre el texto
         ZonaTactil(
-            left = 0.15f, top = 0.72f, right = 0.90f, bottom = 0.80f,
+            left = 0.08f, top = 0.37f, right = 0.92f, bottom = 0.46f,
             onClick = onIniciar
         )
     }
 }
-
 @Composable
 fun PantallaRecordatorios(onCalendario: () -> Unit) {
     PantallaConFondo(R.drawable.pantalla2) {
-        //Botón de calendario
+        Image(
+            painter = painterResource(R.drawable.titulo_recordatorios),
+            contentDescription = "Recordatorios",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.FillBounds
+        )
+        Image(
+            painter = painterResource(R.drawable.boton_emergencia),
+            contentDescription = "Botón de emergencia",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.FillBounds
+        )
         Image(
             painter = painterResource(R.drawable.boton_calendario),
             contentDescription = "Calendario",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.FillBounds
         )
-        // Zona táctil (funciona como boton invisible)
+        // Zona táctil sobre el texto "CALENDARIO"
         ZonaTactil(
-            left = 0.15f, top = 0.50f, right = 0.88f, bottom = 0.61f,
+            left = 0.15f, top = 0.10f, right = 0.85f, bottom = 0.22f,
             onClick = onCalendario
         )
     }
@@ -130,7 +146,7 @@ fun PantallaConFondo(
     }
 }
 
-/* Área táctil invisible definida como fracciones (0f..1f) del tamaño de la pantalla. */
+// Área táctil invisible definida como fracciones (0f..1f) del tamaño de la pantalla.
 @Composable
 fun BoxWithConstraintsScope.ZonaTactil(
     left: Float,
@@ -150,5 +166,3 @@ fun BoxWithConstraintsScope.ZonaTactil(
             )
     )
 }
-
-//dfjjdfdk
