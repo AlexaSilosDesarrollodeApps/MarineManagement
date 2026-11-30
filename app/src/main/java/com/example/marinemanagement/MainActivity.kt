@@ -1,5 +1,21 @@
 package com.example.marinemanagement
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -100,6 +116,7 @@ fun PantallaInicio(onIniciar: () -> Unit) {
 @Composable
 fun PantallaRecordatorios(onCalendario: () -> Unit) {
     PantallaConFondo(R.drawable.pantalla2) {
+
         Image(
             painter = painterResource(R.drawable.titulo_recordatorios),
             contentDescription = "Recordatorios",
