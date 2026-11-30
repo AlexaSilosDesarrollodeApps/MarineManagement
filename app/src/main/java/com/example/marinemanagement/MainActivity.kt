@@ -91,10 +91,11 @@ fun PantallaInicio(onIniciar: () -> Unit) {
         )
     }
 }
+
 @Composable
 fun PantallaRecordatorios(onCalendario: () -> Unit) {
     PantallaConFondo(R.drawable.pantalla2) {
-        // Botón de calendario
+        //Botón de calendario
         Image(
             painter = painterResource(R.drawable.boton_calendario),
             contentDescription = "Calendario",
@@ -148,4 +149,4 @@ fun BoxWithConstraintsScope.ZonaTactil(
                 onClick = onClick
             )
     )
-}
+}etgeg
