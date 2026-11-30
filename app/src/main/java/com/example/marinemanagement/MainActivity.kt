@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import androidx.compose.ui.text.font.FontFamily.Companion.Monospace
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -372,7 +373,7 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
                 y = maxHeight * 0.30f
             )
         ) {
-            Text("Cerrar")
+            Text("Cerrar", fontFamily = Monospace)
         }
     }
 
@@ -386,10 +387,10 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
                 selectedIndex = -1
             },
             title = {
-                Text(contact?.name ?: "Contacto")
+                Text(contact?.name ?: "Contacto", fontFamily = Monospace)
             },
             text = {
-                Text("¿Qué deseas hacer?")
+                Text("¿Qué deseas hacer?", fontFamily = Monospace)
             },
             confirmButton = {
                 TextButton(
@@ -403,7 +404,7 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
                         editingIndex = index
                     }
                 ) {
-                    Text("Editar")
+                    Text("Editar", fontFamily = Monospace)
                 }
             },
             dismissButton = {
@@ -421,7 +422,7 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
                             selectedIndex = -1
                         }
                     ) {
-                        Text("Llamar")
+                        Text("Llamar", fontFamily = Monospace)
                     }
 
                     TextButton(
@@ -429,7 +430,7 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
                             selectedIndex = -1
                         }
                     ) {
-                        Text("Cancelar")
+                        Text("Cancelar", fontFamily = Monospace)
                     }
                 }
             }
