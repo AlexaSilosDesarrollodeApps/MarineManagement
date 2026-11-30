@@ -112,7 +112,7 @@ fun PantallaInicio(onIniciar: () -> Unit) {
             onClick = onIniciar
         )
     }
-} //???
+} //???jrkgild
 @Composable
 fun PantallaRecordatorios(onCalendario: () -> Unit) {
     PantallaConFondo(R.drawable.pantalla2) {
