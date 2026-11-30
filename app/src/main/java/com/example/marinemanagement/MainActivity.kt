@@ -120,8 +120,12 @@ fun PantallaRecordatorios(onCalendario: () -> Unit) {
         Image(
             painter = painterResource(R.drawable.boton_emergencia),
             contentDescription = "Botón de emergencia",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.60f)
+                .align(Alignment.TopCenter)
+                .offset(y = maxHeight * 0.45f),
+            contentScale = ContentScale.Fit
         )
 
         Image(
@@ -141,9 +145,9 @@ fun PantallaRecordatorios(onCalendario: () -> Unit) {
 
         ZonaTactil(
             left = 0.28f,
-            top = 0.35f,
+            top = 0.45f,
             right = 0.70f,
-            bottom = 0.54f,
+            bottom = 0.60f,
             onClick = {
                 mostrarEmergencia = true
             }
