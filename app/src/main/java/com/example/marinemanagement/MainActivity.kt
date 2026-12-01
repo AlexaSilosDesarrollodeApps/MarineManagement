@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.marinemanagement.ui.calendario.FeelingsScreen
 import com.example.marinemanagement.ui.theme.MarineManagementTheme
 
 
@@ -77,7 +78,9 @@ fun MarineManagementApp() {
             Pantalla.Principal -> PantallaRecordatorios(
                 onCalendario = { pantalla = Pantalla.Calendario }
             )
-            Pantalla.Calendario -> PantallaCalendario()
+            Pantalla.Calendario -> PantallaCalendario(
+                onAtras = { pantalla = Pantalla.Principal }
+            )
         }
     }
 }
@@ -101,7 +104,7 @@ fun PantallaInicio(onIniciar: () -> Unit) {
     }
 }
 
-private enum class Vista { Menu, Emergencia, Recordatorios }
+private enum class Vista { Menu, Emergencia, Recordatorios, Calendarios }
 @Composable
 fun PantallaRecordatorios(onCalendario: () -> Unit) {
     var vista by rememberSaveable {
@@ -170,14 +173,21 @@ fun PantallaRecordatorios(onCalendario: () -> Unit) {
                 )
 
                 Vista.Recordatorios -> ReminderScreen()
+
+                Vista.Calendarios -> FeelingsScreen()
             }
         }
     }
 }
 
 @Composable
-fun PantallaCalendario() {
-    PantallaConFondo(R.drawable.pantalla3)
+fun PantallaCalendario(onAtras: () -> Unit = {}) {
+    PantallaConFondo(R.drawable.pantalla2) {
+        FeelingsScreen(
+            onAtras = onAtras,
+            onListo = onAtras
+        )
+    }
 }
 
 @Composable
