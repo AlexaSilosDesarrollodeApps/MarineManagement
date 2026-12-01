@@ -37,6 +37,30 @@ class RecordatorioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun actualizar(
+        id: Int,
+        titulo: String,
+        cadaCantidad: Int,
+        cadaUnidad: String,
+        fecha: String,
+        hora: Int,
+        esAm: Boolean
+    ) {
+        viewModelScope.launch {
+            dao.actualizar(
+                Recordatorio(
+                    id = id,
+                    titulo = titulo,
+                    cadaCantidad = cadaCantidad,
+                    cadaUnidad = cadaUnidad,
+                    fecha = fecha,
+                    hora = hora,
+                    esAm = esAm
+                )
+            )
+        }
+    }
+
     fun eliminar(recordatorio: Recordatorio) {
         viewModelScope.launch { dao.eliminar(recordatorio) }
     }

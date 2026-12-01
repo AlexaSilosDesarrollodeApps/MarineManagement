@@ -2,11 +2,14 @@ package com.example.marinemanagement.ui.recordatorios
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,7 +21,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,10 +34,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.marinemanagement.R
 import com.example.marinemanagement.ZonaTactil
@@ -55,6 +65,7 @@ fun ReminderScreen(viewModel: RecordatorioViewModel = viewModel()) {
 
     var paso by rememberSaveable { mutableStateOf(Paso.Lista) }
 
+    var recordatorioId by rememberSaveable { mutableStateOf<Int?>(null) }
     var titulo by rememberSaveable { mutableStateOf("") }
     var cadaCantidad by rememberSaveable { mutableStateOf(0) }
     var cadaUnidad by rememberSaveable { mutableStateOf(0) }
@@ -63,6 +74,7 @@ fun ReminderScreen(viewModel: RecordatorioViewModel = viewModel()) {
     var desdeEsAm by rememberSaveable { mutableStateOf(true) }
 
     fun limpiarBorrador() {
+        recordatorioId = null
         titulo = ""
         cadaCantidad = 0
         cadaUnidad = 0
@@ -74,6 +86,17 @@ fun ReminderScreen(viewModel: RecordatorioViewModel = viewModel()) {
     fun irA(destino: Paso) {
         focus.clearFocus()
         paso = destino
+    }
+
+    fun editar(recordatorio: Recordatorio) {
+        recordatorioId = recordatorio.id
+        titulo = recordatorio.titulo
+        cadaCantidad = recordatorio.cadaCantidad
+        cadaUnidad = Unidad.entries.indexOfFirst { it.name == recordatorio.cadaUnidad }.coerceAtLeast(0)
+        desdeFecha = recordatorio.fecha
+        desdeHora = recordatorio.hora
+        desdeEsAm = recordatorio.esAm
+        irA(Paso.Nuevo)
     }
 
     fun retroceder() {
@@ -95,14 +118,27 @@ fun ReminderScreen(viewModel: RecordatorioViewModel = viewModel()) {
             cadaCantidad <= 0 -> aviso(context, "Elige cada cuánto quieres el recordatorio")
             fecha == null || desdeHora <= 0 -> aviso(context, "Elige desde cuándo quieres el recordatorio")
             else -> {
-                viewModel.agregar(
-                    titulo = tituloLimpio,
-                    cadaCantidad = cadaCantidad,
-                    cadaUnidad = Unidad.entries[cadaUnidad].name,
-                    fecha = fecha,
-                    hora = desdeHora,
-                    esAm = desdeEsAm
-                )
+                val idActual = recordatorioId
+                if (idActual != null) {
+                    viewModel.actualizar(
+                        id = idActual,
+                        titulo = tituloLimpio,
+                        cadaCantidad = cadaCantidad,
+                        cadaUnidad = Unidad.entries[cadaUnidad].name,
+                        fecha = fecha,
+                        hora = desdeHora,
+                        esAm = desdeEsAm
+                    )
+                } else {
+                    viewModel.agregar(
+                        titulo = tituloLimpio,
+                        cadaCantidad = cadaCantidad,
+                        cadaUnidad = Unidad.entries[cadaUnidad].name,
+                        fecha = fecha,
+                        hora = desdeHora,
+                        esAm = desdeEsAm
+                    )
+                }
                 limpiarBorrador()
                 irA(Paso.Lista)
             }
@@ -128,6 +164,12 @@ fun ReminderScreen(viewModel: RecordatorioViewModel = viewModel()) {
                 onAgregar = {
                     limpiarBorrador()
                     irA(Paso.Nuevo)
+                },
+                onEditar = { recordatorio ->
+                    editar(recordatorio)
+                },
+                onEliminar = { recordatorio ->
+                    viewModel.eliminar(recordatorio)
                 }
             )
 
@@ -176,7 +218,9 @@ fun ReminderScreen(viewModel: RecordatorioViewModel = viewModel()) {
 @Composable
 private fun PantallaLista(
     recordatorios: List<Recordatorio>,
-    onAgregar: () -> Unit
+    onAgregar: () -> Unit,
+    onEditar: (Recordatorio) -> Unit,
+    onEliminar: (Recordatorio) -> Unit
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         Capa(R.drawable.lista_recordatorios, "Recordatorios")
@@ -200,27 +244,71 @@ private fun PantallaLista(
             verticalArrangement = Arrangement.spacedBy(separacion)
         ) {
             items(recordatorios, key = { it.id }) { recordatorio ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(alturaItem),
-                    contentAlignment = Alignment.CenterStart
+                val dismissState = rememberSwipeToDismissBoxState(
+                    confirmValueChange = { dismissValue ->
+                        if (dismissValue == SwipeToDismissBoxValue.EndToStart) {
+                            onEliminar(recordatorio)
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                )
+
+                SwipeToDismissBox(
+                    state = dismissState,
+                    enableDismissFromStartToEnd = false,
+                    enableDismissFromEndToStart = true,
+                    backgroundContent = {
+                        val colorAnimado by animateColorAsState(
+                            targetValue = if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
+                                Color.Red.copy(alpha = 0.8f)
+                            } else {
+                                Color.Transparent
+                            },
+                            label = "colorFondoDeslizar"
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colorAnimado)
+                                .padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.CenterEnd
+                        ) {
+                            Text(
+                                text = "Borrar",
+                                color = Color.White,
+                                fontSize = tamanoTitulo,
+                                fontFamily = FuenteApp
+                            )
+                        }
+                    }
                 ) {
-                    Image(
-                        painter = rectangulo,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.FillBounds
-                    )
-                    Text(
-                        text = recordatorio.titulo,
-                        color = ColorClaro,
-                        fontSize = tamanoTitulo,
-                        fontFamily = FuenteApp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = relleno)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(alturaItem)
+                            .clickable { onEditar(recordatorio) },
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Image(
+                            painter = rectangulo,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.FillBounds
+                        )
+                        Text(
+                            text = recordatorio.titulo,
+                            color = ColorClaro,
+                            fontSize = tamanoTitulo,
+                            fontFamily = FuenteApp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = relleno)
+                        )
+                    }
                 }
             }
         }

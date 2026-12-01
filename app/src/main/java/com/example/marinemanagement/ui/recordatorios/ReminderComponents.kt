@@ -1,6 +1,8 @@
 package com.example.marinemanagement.ui.recordatorios
 
 import android.content.Context
+import com.example.marinemanagement.R
+import androidx.compose.ui.text.font.Font
 import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -44,7 +46,7 @@ import kotlin.math.roundToInt
 internal val ColorNegro = Color.Black
 internal val ColorClaro = Color(0xFFE4F4D4)
 internal val ColorAmPm = Color(0xFFEEEFD3)
-internal val FuenteApp: FontFamily = FontFamily.Default
+internal val FuenteApp: FontFamily = FontFamily(Font(R.font.lovelystrike))
 
 internal enum class Unidad(val plural: String, val singular: String) {
     Dias("dias", "dia"),
