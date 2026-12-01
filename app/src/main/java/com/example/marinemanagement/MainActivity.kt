@@ -1,6 +1,7 @@
 package com.example.marinemanagement
 
 import android.content.Context
+import com.example.marinemanagement.ui.screen.ReminderScreen
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -100,66 +101,76 @@ fun PantallaInicio(onIniciar: () -> Unit) {
     }
 }
 
+private enum class Vista { Menu, Emergencia, Recordatorios }
 @Composable
 fun PantallaRecordatorios(onCalendario: () -> Unit) {
-    var mostrarEmergencia by rememberSaveable {
-        mutableStateOf(false)
+    var vista by rememberSaveable {
+        mutableStateOf(Vista.Menu)
     }
 
-    BackHandler(enabled = mostrarEmergencia) {
-        mostrarEmergencia = false
+    BackHandler(enabled = vista != Vista.Menu) {
+        vista = Vista.Menu
     }
 
     PantallaConFondo(R.drawable.pantalla2) {
-        Image(
-            painter = painterResource(R.drawable.titulo_recordatorios),
-            contentDescription = "Recordatorios",
+        AnimatedContent(
+            targetState = vista,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds
-        )
+            transitionSpec = {
+                fadeIn(tween(durationMillis = 500, delayMillis = 500)) togetherWith
+                        fadeOut(tween(durationMillis = 500))
+            },
+            label = "transicionVistas"
+        ) { destino ->
+            when (destino) {
+                Vista.Menu -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    Image(
+                        painter = painterResource(R.drawable.titulo_recordatorios),
+                        contentDescription = "Recordatorios",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.FillBounds
+                    )
 
-        Image(
-            painter = painterResource(R.drawable.boton_emergencia),
-            contentDescription = "Botón de emergencia",
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.84f)
-                .align(Alignment.TopCenter)
-                .offset(y = maxHeight * 0.42f),
-            contentScale = ContentScale.Fit
-        )
+                    Image(
+                        painter = painterResource(R.drawable.boton_emergencia),
+                        contentDescription = "Botón de emergencia",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(0.84f)
+                            .align(Alignment.TopCenter)
+                            .offset(y = maxHeight * 0.42f),
+                        contentScale = ContentScale.Fit
+                    )
 
-        Image(
-            painter = painterResource(R.drawable.boton_calendario),
-            contentDescription = "Calendario",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds
-        )
+                    Image(
+                        painter = painterResource(R.drawable.boton_calendario),
+                        contentDescription = "Calendario",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.FillBounds
+                    )
 
-        ZonaTactil(
-            left = 0.15f,
-            top = 0.10f,
-            right = 0.85f,
-            bottom = 0.22f,
-            onClick = onCalendario
-        )
+                    ZonaTactil(
+                        left = 0.15f, top = 0.10f, right = 0.85f, bottom = 0.22f,
+                        onClick = onCalendario
+                    )
 
-        ZonaTactil(
-            left = 0.28f,
-            top = 0.45f,
-            right = 0.70f,
-            bottom = 0.60f,
-            onClick = {
-                mostrarEmergencia = true
-            }
-        )
+                    ZonaTactil(
+                        left = 0.05f, top = 0.22f, right = 0.96f, bottom = 0.35f,
+                        onClick = { vista = Vista.Recordatorios }
+                    )
 
-        if (mostrarEmergencia) {
-            EmergenciaPanel(
-                onCerrar = {
-                    mostrarEmergencia = false
+                    ZonaTactil(
+                        left = 0.28f, top = 0.45f, right = 0.70f, bottom = 0.60f,
+                        onClick = { vista = Vista.Emergencia }
+                    )
                 }
-            )
+
+                Vista.Emergencia -> EmergenciaPanel(
+                    onCerrar = { vista = Vista.Menu }
+                )
+
+                Vista.Recordatorios -> ReminderScreen()
+            }
         }
     }
 }
@@ -211,7 +222,14 @@ data class EmergencyContact(
     val name: String,
     val phone: String
 )
+private const val SlotLeft = 0.087f
+private const val SlotRight = 0.90f
 
+private val SlotsVertical = listOf(
+    0.378f to 0.468f,
+    0.490f to 0.580f,
+    0.601f to 0.691f
+)
 @Composable
 fun EmergenciaPanel(onCerrar: () -> Unit) {
 
@@ -294,27 +312,17 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
         contacts.forEachIndexed { index, contact ->
 
             if (contact != null) {
-                val slotTop = when (index) {
-                    0 -> 0.35f
-                    1 -> 0.52f
-                    else -> 0.68f
-                }
-
-                val slotHeight = when (index) {
-                    0 -> 0.13f
-                    1 -> 0.12f
-                    else -> 0.12f
-                }
+                val (slotTop, slotBottom) = SlotsVertical[index]
 
                 Box(
                     modifier = Modifier
                         .offset(
-                            x = maxWidth * 0.175f,
+                            x = maxWidth * SlotLeft,
                             y = maxHeight * slotTop
                         )
                         .size(
-                            width = maxWidth * 0.65f,
-                            height = maxHeight * slotHeight
+                            width = maxWidth * (SlotRight - SlotLeft),
+                            height = maxHeight * (slotBottom - slotTop)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -346,13 +354,13 @@ fun EmergenciaPanel(onCerrar: () -> Unit) {
             0.68f to 0.80f
         )
 
-        slotPositions.forEachIndexed { index, position ->
+        SlotsVertical.forEachIndexed { index, (top, bottom) ->
 
             ZonaTactil(
-                left = 0.175f,
-                top = position.first,
-                right = 0.825f,
-                bottom = position.second,
+                left = SlotLeft,
+                top = top,
+                right = SlotRight,
+                bottom = bottom,
                 onClick = {
                     if (contacts[index] == null) {
                         contactName = ""
