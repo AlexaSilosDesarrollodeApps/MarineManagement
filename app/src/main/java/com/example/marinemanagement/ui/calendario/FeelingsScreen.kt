@@ -36,13 +36,16 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.marinemanagement.R
@@ -55,19 +58,24 @@ import kotlin.math.abs
 
 private val FuenteApp = FontFamily(Font(R.font.lovelystrike))
 
-// Posiciones X normalizadas de las 8 rayas blancas de la cápsula
 private val TickPositions = floatArrayOf(
-    0.2093f, // Raya 1 (Excelente)
-    0.2753f, // Raya 2
-    0.3582f, // Raya 3
-    0.4417f, // Raya 4 (Centro)
-    0.5337f, // Raya 5
-    0.6264f, // Raya 6
-    0.7100f, // Raya 7
-    0.7942f  // Raya 8 (Pésimo)
+    0.2093f,
+    0.2753f,
+    0.3582f,
+    0.4417f,
+    0.5337f,
+    0.6264f,
+    0.7100f,
+    0.7942f
 )
 
 private const val DefaultPosition = 0.4417f
+
+private const val PreviaIzquierda = 0.265f
+private const val PreviaDerecha = 0.7687f
+private const val PreviaArriba = 0.5900f
+private const val PreviaSeparacion = 0.0303f
+private const val PreviaRenglones = 6
 
 private fun nearestTick(targetPos: Float): Float {
     return TickPositions.minBy { abs(it - targetPos) }
@@ -104,19 +112,19 @@ private fun guardarNotaEnDocuments(
             val contentValues = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                 put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOCUMENTS)
+                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
             }
-            val uri = resolver.insert(android.provider.MediaStore.Files.getContentUri("external"), contentValues)
+            val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
             uri?.let { resolver.openOutputStream(it) }
         } else {
-            val documentsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS)
+            val documentsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
             if (!documentsDir.exists()) documentsDir.mkdirs()
             val file = java.io.File(documentsDir, fileName)
             java.io.FileOutputStream(file)
         }
 
         fos?.use { it.write(content.toByteArray()) }
-        aviso(context, "La nota fue guardada en el directorio de documents del dispositivo")
+        aviso(context, "La nota fue guardada en el directorio de descargas (Download)")
     } catch (e: Exception) {
         aviso(context, "Error al guardar la nota: ${e.localizedMessage}")
     }
@@ -163,7 +171,6 @@ fun FeelingsScreen(
                         detectTapGestures(onTap = { focusManager.clearFocus() })
                     }
             ) {
-                // Recurso 1: panel principal pantalla13
                 Image(
                     painter = painterResource(R.drawable.pantalla13),
                     contentDescription = "Pantalla 13",
@@ -171,7 +178,6 @@ fun FeelingsScreen(
                     contentScale = ContentScale.FillBounds
                 )
 
-                // Recurso 2: agregar nombre de calendario
                 Image(
                     painter = painterResource(R.drawable.agregar_nombre_de_calendario),
                     contentDescription = "Agregar nombre de calendario",
@@ -179,7 +185,6 @@ fun FeelingsScreen(
                     contentScale = ContentScale.FillBounds
                 )
 
-                // Campo de texto para agregar nombre al centro de agregar_nombre_de_calendario
                 val tamanoTextoNombre = escalaSp(0.045f)
                 val estiloNombre = TextStyle(
                     color = Color.Black,
@@ -231,7 +236,6 @@ fun FeelingsScreen(
                     )
                 }
 
-                // Recurso 3: dia seleccionado
                 Image(
                     painter = painterResource(R.drawable.dia_seleccionado),
                     contentDescription = "Dia seleccionado",
@@ -239,7 +243,6 @@ fun FeelingsScreen(
                     contentScale = ContentScale.FillBounds
                 )
 
-                // Texto al centro de dia_seleccionado ("Seleccionar fecha..." / YYYY/MM/DD)
                 val tamanoTextoFecha = escalaSp(0.045f)
                 Box(
                     modifier = Modifier
@@ -270,7 +273,6 @@ fun FeelingsScreen(
                     )
                 }
 
-                // Recurso 4: diario sentimientos
                 Image(
                     painter = painterResource(R.drawable.diario_sentimientos),
                     contentDescription = "Diario sentimientos",
@@ -278,33 +280,43 @@ fun FeelingsScreen(
                     contentScale = ContentScale.FillBounds
                 )
 
-                // Si hay contenido en el diario, mostrar los primeros 150 caracteres por encima de diario_sentimientos siguiendo los renglones
                 if (contenidoDiario.isNotEmpty()) {
                     val tamanoPrevia = escalaSp(0.032f)
+                    val alturaRenglon = with(LocalDensity.current) {
+                        (maxHeight * PreviaSeparacion).toSp()
+                    }
+                    val estiloPrevia = TextStyle(
+                        color = Color.Black,
+                        fontSize = tamanoPrevia,
+                        fontFamily = FuenteApp,
+                        lineHeight = alturaRenglon,
+                        lineHeightStyle = LineHeightStyle(
+                            alignment = LineHeightStyle.Alignment.Bottom,
+                            trim = LineHeightStyle.Trim.None
+                        ),
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    )
                     Box(
                         modifier = Modifier
                             .offset(
-                                x = maxWidth * 0.17f,
-                                y = maxHeight * 0.58f
+                                x = maxWidth * PreviaIzquierda,
+                                y = maxHeight * PreviaArriba
                             )
                             .size(
-                                width = maxWidth * 0.65f,
-                                height = maxHeight * 0.16f
+                                width = maxWidth * (PreviaDerecha - PreviaIzquierda),
+                                height = maxHeight * (PreviaSeparacion * PreviaRenglones)
                             ),
                         contentAlignment = Alignment.TopStart
                     ) {
                         Text(
                             text = contenidoDiario.take(150),
-                            color = Color.Black,
-                            fontSize = tamanoPrevia,
-                            fontFamily = FuenteApp,
-                            maxLines = 5,
+                            style = estiloPrevia,
+                            maxLines = PreviaRenglones,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
-                // Zona táctil para abrir el diario al tocar diario_sentimientos
                 ZonaTactil(
                     left = 0.143f, top = 0.553f, right = 0.848f, bottom = 0.788f,
                     onClick = {
@@ -313,7 +325,6 @@ fun FeelingsScreen(
                     }
                 )
 
-                // Recurso 5: botón atrás alt
                 Image(
                     painter = painterResource(R.drawable.boton_atras_alt),
                     contentDescription = "Boton atras alt",
@@ -321,7 +332,6 @@ fun FeelingsScreen(
                     contentScale = ContentScale.FillBounds
                 )
 
-                // Recurso 6: botón listo alt
                 Image(
                     painter = painterResource(R.drawable.boton_listo_alt),
                     contentDescription = "Boton listo alt",
@@ -329,7 +339,6 @@ fun FeelingsScreen(
                     contentScale = ContentScale.FillBounds
                 )
 
-                // Recurso 7: línea para marcar cómo te sientes (deslizable únicamente entre las rayas blancas)
                 val lineOffsetX = maxWidth * (sliderPosition - DefaultPosition)
 
                 Image(
@@ -341,34 +350,46 @@ fun FeelingsScreen(
                     contentScale = ContentScale.FillBounds
                 )
 
-                // Área interactiva de la cápsula para deslizar o tocar entre las rayas blancas
                 ZonaTactilCapsulaSnapping(
                     currentPosition = sliderPosition,
                     onPositionChanged = { sliderPosition = nearestTick(it) }
                 )
 
-                // Zona táctil para botón atrás alt (regresar)
                 ZonaTactil(
-                    left = 0.03f, top = 0.79f, right = 0.30f, bottom = 0.89f,
+                    left = 0.0f, top = 0.74f, right = 0.50f, bottom = 0.95f,
                     onClick = {
                         focusManager.clearFocus()
                         onAtras()
                     }
                 )
 
-                // Zona táctil para botón listo alt -> Guarda el archivo .txt en documents y muestra aviso
                 ZonaTactil(
-                    left = 0.70f, top = 0.79f, right = 0.97f, bottom = 0.89f,
+                    left = 0.50f, top = 0.74f, right = 1.0f, bottom = 0.95f,
                     onClick = {
                         focusManager.clearFocus()
+                        if (fechaSeleccionada.isNullOrEmpty() || nombreCalendario.isBlank()) {
+                            aviso(context, "Por favor completa la fecha y el título de la nota")
+                            return@ZonaTactil
+                        }
+
                         val tickIndex = TickPositions.indexOfFirst { abs(it - sliderPosition) < 0.001f }.coerceAtLeast(0)
-                        val estadoAnimo = "Raya ${tickIndex + 1}"
+                        val estadosAnimoList = listOf(
+                            "Excelente",
+                            "Bien",
+                            "Ligeramente bien",
+                            "Neutral",
+                            "Ligeramente mal",
+                            "Medianamente mal",
+                            "Muy mal",
+                            "Pésimo"
+                        )
+                        val estadoAnimo = estadosAnimoList.getOrElse(tickIndex) { "Neutral" }
                         guardarNotaEnDocuments(
                             context = context,
-                            titulo = nombreCalendario.ifEmpty { "Sin Título" },
+                            titulo = nombreCalendario,
                             descripcion = contenidoDiario,
                             estadoAnimo = estadoAnimo,
-                            fecha = fechaSeleccionada ?: obtenerFechaHoy()
+                            fecha = fechaSeleccionada!!
                         )
                         onListo()
                     }

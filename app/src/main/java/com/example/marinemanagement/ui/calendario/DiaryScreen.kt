@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -61,7 +62,6 @@ fun DiaryScreen(
                 })
             }
     ) {
-        // Fondo principal pantalla13
         Image(
             painter = painterResource(R.drawable.pantalla13),
             contentDescription = "Pantalla 13",
@@ -69,7 +69,6 @@ fun DiaryScreen(
             contentScale = ContentScale.FillBounds
         )
 
-        // Imagen diario
         Image(
             painter = painterResource(R.drawable.diario),
             contentDescription = "Diario",
@@ -77,13 +76,14 @@ fun DiaryScreen(
             contentScale = ContentScale.FillBounds
         )
 
-        // Botón para reemplazar título (se oculta al editar o empezar a escribir)
         val tamanoTexto = escalaSp(0.045f)
         val estiloTitulo = TextStyle(
             color = Color.Black,
             fontSize = tamanoTexto,
             fontFamily = FuenteApp,
-            textAlign = TextAlign.Start
+            textAlign = TextAlign.Start,
+            lineHeight = tamanoTexto * 3.0f,
+            platformStyle = PlatformTextStyle(includeFontPadding = false)
         )
 
         val leftMargin = 0.1615f
@@ -104,7 +104,6 @@ fun DiaryScreen(
                 onClick = { isEditingTitulo = true }
             )
         } else {
-            // Campo de texto para el título
             Box(
                 modifier = Modifier
                     .offset(
@@ -155,12 +154,14 @@ fun DiaryScreen(
             }
         }
 
-        // Texto editable debajo del título: "¿Cómo ha ido tu día?" (máximo 450 caracteres)
+        val tamanoContenido = escalaSp(0.04f)
         val estiloContenido = TextStyle(
             color = Color.Black,
-            fontSize = escalaSp(0.04f),
+            fontSize = tamanoContenido,
             fontFamily = FuenteApp,
-            textAlign = TextAlign.Start
+            textAlign = TextAlign.Start,
+            lineHeight = tamanoContenido * 3.0f,
+            platformStyle = PlatformTextStyle(includeFontPadding = false)
         )
 
         Box(
@@ -204,7 +205,6 @@ fun DiaryScreen(
             )
         }
 
-        // Botón atrás de calendario
         Image(
             painter = painterResource(R.drawable.boton_atras_de_calendario),
             contentDescription = "Boton atras de calendario",
@@ -219,7 +219,6 @@ fun DiaryScreen(
             }
         )
 
-        // Botón listo de calendario
         Image(
             painter = painterResource(R.drawable.boton_listo_de_calendario),
             contentDescription = "Boton listo de calendario",
