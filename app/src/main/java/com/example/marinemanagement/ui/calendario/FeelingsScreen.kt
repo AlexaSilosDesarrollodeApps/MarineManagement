@@ -130,7 +130,7 @@ private fun guardarNotaEnDocuments(
     }
 }
 
-@Composable
+@Composable // hola
 fun FeelingsScreen(
     onAtras: () -> Unit = {},
     onListo: () -> Unit = {}
