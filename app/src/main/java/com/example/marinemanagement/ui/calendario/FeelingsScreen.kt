@@ -104,19 +104,19 @@ private fun guardarNotaEnDocuments(
             val contentValues = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                 put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOCUMENTS)
+                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
             }
-            val uri = resolver.insert(android.provider.MediaStore.Files.getContentUri("external"), contentValues)
+            val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
             uri?.let { resolver.openOutputStream(it) }
         } else {
-            val documentsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS)
+            val documentsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
             if (!documentsDir.exists()) documentsDir.mkdirs()
             val file = java.io.File(documentsDir, fileName)
             java.io.FileOutputStream(file)
         }
 
         fos?.use { it.write(content.toByteArray()) }
-        aviso(context, "La nota fue guardada en el directorio de documents del dispositivo")
+        aviso(context, "La nota fue guardada en el directorio de descargas (Download)")
     } catch (e: Exception) {
         aviso(context, "Error al guardar la nota: ${e.localizedMessage}")
     }
@@ -281,6 +281,13 @@ fun FeelingsScreen(
                 // Si hay contenido en el diario, mostrar los primeros 150 caracteres por encima de diario_sentimientos siguiendo los renglones
                 if (contenidoDiario.isNotEmpty()) {
                     val tamanoPrevia = escalaSp(0.032f)
+                    val estiloPrevia = TextStyle(
+                        color = Color.Black,
+                        fontSize = tamanoPrevia,
+                        fontFamily = FuenteApp,
+                        lineHeight = tamanoPrevia * 3.0f,
+                        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+                    )
                     Box(
                         modifier = Modifier
                             .offset(
@@ -295,9 +302,7 @@ fun FeelingsScreen(
                     ) {
                         Text(
                             text = contenidoDiario.take(150),
-                            color = Color.Black,
-                            fontSize = tamanoPrevia,
-                            fontFamily = FuenteApp,
+                            style = estiloPrevia,
                             maxLines = 5,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -349,26 +354,41 @@ fun FeelingsScreen(
 
                 // Zona táctil para botón atrás alt (regresar)
                 ZonaTactil(
-                    left = 0.03f, top = 0.79f, right = 0.30f, bottom = 0.89f,
+                    left = 0.0f, top = 0.74f, right = 0.50f, bottom = 0.95f,
                     onClick = {
                         focusManager.clearFocus()
                         onAtras()
                     }
                 )
 
-                // Zona táctil para botón listo alt -> Guarda el archivo .txt en documents y muestra aviso
+                // Zona táctil para botón listo alt -> Ocupa toda la imagen y guarda la nota
                 ZonaTactil(
-                    left = 0.70f, top = 0.79f, right = 0.97f, bottom = 0.89f,
+                    left = 0.50f, top = 0.74f, right = 1.0f, bottom = 0.95f,
                     onClick = {
                         focusManager.clearFocus()
+                        if (fechaSeleccionada.isNullOrEmpty() || nombreCalendario.isBlank()) {
+                            aviso(context, "Por favor completa la fecha y el título de la nota")
+                            return@ZonaTactil
+                        }
+
                         val tickIndex = TickPositions.indexOfFirst { abs(it - sliderPosition) < 0.001f }.coerceAtLeast(0)
-                        val estadoAnimo = "Raya ${tickIndex + 1}"
+                        val estadosAnimoList = listOf(
+                            "Excelente",         // Raya 1
+                            "Bien",              // Raya 2
+                            "Ligeramente bien",  // Raya 3
+                            "Neutral",           // Raya 4
+                            "Ligeramente mal",   // Raya 5
+                            "Medianamente mal",  // Raya 6
+                            "Muy mal",           // Raya 7
+                            "Pésimo"             // Raya 8
+                        )
+                        val estadoAnimo = estadosAnimoList.getOrElse(tickIndex) { "Neutral" }
                         guardarNotaEnDocuments(
                             context = context,
-                            titulo = nombreCalendario.ifEmpty { "Sin Título" },
+                            titulo = nombreCalendario,
                             descripcion = contenidoDiario,
                             estadoAnimo = estadoAnimo,
-                            fecha = fechaSeleccionada ?: obtenerFechaHoy()
+                            fecha = fechaSeleccionada!!
                         )
                         onListo()
                     }
