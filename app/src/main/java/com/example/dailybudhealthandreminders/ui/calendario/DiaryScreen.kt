@@ -1,4 +1,4 @@
-package com.example.marinemanagement.ui.calendario
+package com.example.dailybudhealthandreminders.ui.calendario
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -32,9 +32,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import com.example.marinemanagement.R
-import com.example.marinemanagement.ZonaTactil
-import com.example.marinemanagement.ui.recordatorios.escalaSp
+import com.example.dailybudhealthandreminders.R
+import com.example.dailybudhealthandreminders.ZonaTactil
+import com.example.dailybudhealthandreminders.ui.recordatorios.escalaSp
 
 private val FuenteApp = FontFamily(Font(R.font.lovelystrike))
 

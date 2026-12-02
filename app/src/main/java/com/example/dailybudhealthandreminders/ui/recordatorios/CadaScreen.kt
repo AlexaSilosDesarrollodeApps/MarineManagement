@@ -1,4 +1,4 @@
-package com.example.marinemanagement.ui.recordatorios
+package com.example.dailybudhealthandreminders.ui.recordatorios
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,8 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
-import com.example.marinemanagement.R
-import com.example.marinemanagement.ZonaTactil
+import com.example.dailybudhealthandreminders.R
+import com.example.dailybudhealthandreminders.ZonaTactil
 
 @Composable
 internal fun PantallaCada(

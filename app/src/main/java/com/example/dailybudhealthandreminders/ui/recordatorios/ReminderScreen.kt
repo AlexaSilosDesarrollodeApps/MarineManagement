@@ -1,4 +1,4 @@
-package com.example.marinemanagement.ui.recordatorios
+package com.example.dailybudhealthandreminders.ui.recordatorios
 
 import android.Manifest
 import android.app.AlarmManager
@@ -52,10 +52,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.marinemanagement.R
-import com.example.marinemanagement.ZonaTactil
-import com.example.marinemanagement.data.Recordatorio
-import com.example.marinemanagement.data.RecordatorioViewModel
+import com.example.dailybudhealthandreminders.R
+import com.example.dailybudhealthandreminders.ZonaTactil
+import com.example.dailybudhealthandreminders.data.Recordatorio
+import com.example.dailybudhealthandreminders.data.RecordatorioViewModel
 import java.time.LocalDate
 
 private enum class Paso { Lista, Nuevo, Cada, Desde }

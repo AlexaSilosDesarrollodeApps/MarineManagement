@@ -1,4 +1,4 @@
-package com.example.marinemanagement.data
+package com.example.dailybudhealthandreminders.data
 
 import android.content.Context
 import androidx.room.Database

@@ -1,7 +1,7 @@
-package com.example.marinemanagement
+package com.example.dailybudhealthandreminders
 
 import android.content.Context
-import com.example.marinemanagement.ui.recordatorios.ReminderScreen
+import com.example.dailybudhealthandreminders.ui.recordatorios.ReminderScreen
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -31,8 +31,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.marinemanagement.ui.calendario.FeelingsScreen
-import com.example.marinemanagement.ui.theme.MarineManagementTheme
+import com.example.dailybudhealthandreminders.ui.calendario.FeelingsScreen
+import com.example.dailybudhealthandreminders.ui.theme.MarineManagementTheme
 
 
 enum class Pantalla { Inicio, Principal, Calendario }

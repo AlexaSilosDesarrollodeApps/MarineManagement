@@ -1,4 +1,4 @@
-package com.example.marinemanagement
+package com.example.dailybudhealthandreminders
 
 import org.junit.Test
 

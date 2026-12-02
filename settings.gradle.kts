@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MarineManagement"
+rootProject.name = "DailyBudHealthandReminders"
 include(":app")
  

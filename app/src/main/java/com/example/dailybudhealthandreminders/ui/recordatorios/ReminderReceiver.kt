@@ -1,4 +1,4 @@
-package com.example.marinemanagement.ui.recordatorios
+package com.example.dailybudhealthandreminders.ui.recordatorios
 
 import android.annotation.SuppressLint
 import android.app.AlarmManager
@@ -11,7 +11,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.example.marinemanagement.R
+import com.example.dailybudhealthandreminders.R
 
 class ReminderReceiver : BroadcastReceiver() {
     @SuppressLint("MissingPermission")

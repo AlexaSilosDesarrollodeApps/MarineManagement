@@ -5,13 +5,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.marinemanagement"
+    namespace = "com.example.dailybudhealthandreminders"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.marinemanagement"
+        applicationId = "com.example.dailybudhealthandreminders"
         minSdk = 30
         targetSdk = 37
         versionCode = 1

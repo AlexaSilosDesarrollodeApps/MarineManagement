@@ -1,4 +1,4 @@
-package com.example.marinemanagement.data
+package com.example.dailybudhealthandreminders.data
 
 import androidx.room.Dao
 import androidx.room.Insert

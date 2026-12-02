@@ -1,4 +1,4 @@
-package com.example.marinemanagement.ui.theme
+package com.example.dailybudhealthandreminders.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

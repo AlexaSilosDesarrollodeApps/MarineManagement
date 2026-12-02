@@ -1,4 +1,4 @@
-package com.example.marinemanagement.ui.calendario
+package com.example.dailybudhealthandreminders.ui.calendario
 
 import android.Manifest
 import android.app.AlarmManager
@@ -70,11 +70,11 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.example.marinemanagement.R
-import com.example.marinemanagement.ZonaTactil
-import com.example.marinemanagement.data.AppDatabase
-import com.example.marinemanagement.data.EventoCalendario
-import com.example.marinemanagement.ui.recordatorios.aviso
+import com.example.dailybudhealthandreminders.R
+import com.example.dailybudhealthandreminders.ZonaTactil
+import com.example.dailybudhealthandreminders.data.AppDatabase
+import com.example.dailybudhealthandreminders.data.EventoCalendario
+import com.example.dailybudhealthandreminders.ui.recordatorios.aviso
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

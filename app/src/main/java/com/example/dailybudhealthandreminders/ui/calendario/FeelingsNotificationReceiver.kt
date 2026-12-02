@@ -1,4 +1,4 @@
-package com.example.marinemanagement.ui.calendario
+package com.example.dailybudhealthandreminders.ui.calendario
 
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
@@ -8,8 +8,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.example.marinemanagement.R
-import com.example.marinemanagement.data.AppDatabase
+import com.example.dailybudhealthandreminders.R
+import com.example.dailybudhealthandreminders.data.AppDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

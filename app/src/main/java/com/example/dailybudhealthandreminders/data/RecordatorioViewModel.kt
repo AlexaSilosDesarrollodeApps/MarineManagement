@@ -1,4 +1,4 @@
-package com.example.marinemanagement.data
+package com.example.dailybudhealthandreminders.data
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel

@@ -1,7 +1,7 @@
-package com.example.marinemanagement.ui.recordatorios
+package com.example.dailybudhealthandreminders.ui.recordatorios
 
 import android.content.Context
-import com.example.marinemanagement.R
+import com.example.dailybudhealthandreminders.R
 import androidx.compose.ui.text.font.Font
 import android.widget.Toast
 import androidx.annotation.DrawableRes
