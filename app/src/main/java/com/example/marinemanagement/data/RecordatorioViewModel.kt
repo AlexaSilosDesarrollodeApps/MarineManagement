@@ -21,10 +21,11 @@ class RecordatorioViewModel(app: Application) : AndroidViewModel(app) {
         cadaUnidad: String,
         fecha: String,
         hora: Int,
-        esAm: Boolean
+        esAm: Boolean,
+        onInserted: (Long) -> Unit = {}
     ) {
         viewModelScope.launch {
-            dao.insertar(
+            val id = dao.insertar(
                 Recordatorio(
                     titulo = titulo,
                     cadaCantidad = cadaCantidad,
@@ -34,6 +35,7 @@ class RecordatorioViewModel(app: Application) : AndroidViewModel(app) {
                     esAm = esAm
                 )
             )
+            onInserted(id)
         }
     }
 

@@ -1,6 +1,15 @@
 package com.example.marinemanagement.ui.recordatorios
 
+import android.Manifest
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -41,11 +50,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.marinemanagement.R
 import com.example.marinemanagement.ZonaTactil
 import com.example.marinemanagement.data.Recordatorio
 import com.example.marinemanagement.data.RecordatorioViewModel
+import java.time.LocalDate
 
 private enum class Paso { Lista, Nuevo, Cada, Desde }
 
@@ -56,6 +67,104 @@ private const val RectArriba = 0.2062f
 private const val RectDerecha = 0.9087f
 private const val RectAbajo = 0.3044f
 private const val ListaLimiteInferior = 0.64f
+
+private fun programarRecordatorio(
+    context: Context,
+    id: Int,
+    titulo: String,
+    cadaCantidad: Int,
+    cadaUnidad: String,
+    fecha: String,
+    hora: Int,
+    esAm: Boolean
+) {
+    val hora24 = when {
+        !esAm && hora < 12 -> hora + 12
+        esAm && hora == 12 -> 0
+        else -> hora
+    }
+    val localDate = LocalDate.parse(fecha)
+    val localDateTime = localDate.atTime(hora24, 0)
+    val triggerMillis = localDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    val intent = Intent(context, ReminderReceiver::class.java).apply {
+        putExtra("EXTRA_ID", id)
+        putExtra("EXTRA_TITULO", titulo)
+        putExtra("EXTRA_CADA_CANTIDAD", cadaCantidad)
+        putExtra("EXTRA_CADA_UNIDAD", cadaUnidad)
+        putExtra("EXTRA_TRIGGER_TIME", triggerMillis)
+    }
+    val pendingIntent = PendingIntent.getBroadcast(
+        context,
+        id,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pendingIntent)
+        } else {
+            alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerMillis, pendingIntent)
+        }
+    } catch (_: SecurityException) {
+    }
+}
+
+private fun cancelarRecordatorio(context: Context, id: Int) {
+    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    val intent = Intent(context, ReminderReceiver::class.java)
+    val pendingIntent = PendingIntent.getBroadcast(
+        context,
+        id,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    alarmManager.cancel(pendingIntent)
+}
+
+private fun ejecutarGuardar(
+    context: Context,
+    viewModel: RecordatorioViewModel,
+    recordatorioId: Int?,
+    titulo: String,
+    cadaCantidad: Int,
+    cadaUnidadOrd: Int,
+    fecha: String,
+    hora: Int,
+    esAm: Boolean,
+    onComplete: () -> Unit
+) {
+    val unidadStr = Unidad.entries[cadaUnidadOrd].name
+    val idActual = recordatorioId
+    if (idActual != null) {
+        cancelarRecordatorio(context, idActual)
+        viewModel.actualizar(
+            id = idActual,
+            titulo = titulo,
+            cadaCantidad = cadaCantidad,
+            cadaUnidad = unidadStr,
+            fecha = fecha,
+            hora = hora,
+            esAm = esAm
+        )
+        programarRecordatorio(context, idActual, titulo, cadaCantidad, unidadStr, fecha, hora, esAm)
+        onComplete()
+    } else {
+        viewModel.agregar(
+            titulo = titulo,
+            cadaCantidad = cadaCantidad,
+            cadaUnidad = unidadStr,
+            fecha = fecha,
+            hora = hora,
+            esAm = esAm
+        ) { newId ->
+            programarRecordatorio(context, newId.toInt(), titulo, cadaCantidad, unidadStr, fecha, hora, esAm)
+            onComplete()
+        }
+    }
+}
 
 @Composable
 fun ReminderScreen(viewModel: RecordatorioViewModel = viewModel()) {
@@ -110,6 +219,19 @@ fun ReminderScreen(viewModel: RecordatorioViewModel = viewModel()) {
         }
     }
 
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        val tituloLimpio = titulo.trim()
+        val fecha = desdeFecha
+        if (fecha != null && desdeHora > 0 && cadaCantidad > 0 && tituloLimpio.isNotEmpty()) {
+            ejecutarGuardar(context, viewModel, recordatorioId, tituloLimpio, cadaCantidad, cadaUnidad, fecha, desdeHora, desdeEsAm) {
+                limpiarBorrador()
+                irA(Paso.Lista)
+            }
+        }
+    }
+
     fun guardar() {
         val tituloLimpio = titulo.trim()
         val fecha = desdeFecha
@@ -118,29 +240,16 @@ fun ReminderScreen(viewModel: RecordatorioViewModel = viewModel()) {
             cadaCantidad <= 0 -> aviso(context, "Elige cada cuánto quieres el recordatorio")
             fecha == null || desdeHora <= 0 -> aviso(context, "Elige desde cuándo quieres el recordatorio")
             else -> {
-                val idActual = recordatorioId
-                if (idActual != null) {
-                    viewModel.actualizar(
-                        id = idActual,
-                        titulo = tituloLimpio,
-                        cadaCantidad = cadaCantidad,
-                        cadaUnidad = Unidad.entries[cadaUnidad].name,
-                        fecha = fecha,
-                        hora = desdeHora,
-                        esAm = desdeEsAm
-                    )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
-                    viewModel.agregar(
-                        titulo = tituloLimpio,
-                        cadaCantidad = cadaCantidad,
-                        cadaUnidad = Unidad.entries[cadaUnidad].name,
-                        fecha = fecha,
-                        hora = desdeHora,
-                        esAm = desdeEsAm
-                    )
+                    ejecutarGuardar(context, viewModel, recordatorioId, tituloLimpio, cadaCantidad, cadaUnidad, fecha, desdeHora, desdeEsAm) {
+                        limpiarBorrador()
+                        irA(Paso.Lista)
+                    }
                 }
-                limpiarBorrador()
-                irA(Paso.Lista)
             }
         }
     }
@@ -169,6 +278,7 @@ fun ReminderScreen(viewModel: RecordatorioViewModel = viewModel()) {
                     editar(recordatorio)
                 },
                 onEliminar = { recordatorio ->
+                    cancelarRecordatorio(context, recordatorio.id)
                     viewModel.eliminar(recordatorio)
                 }
             )

@@ -14,7 +14,7 @@ interface RecordatorioDao {
     fun obtenerTodos(): Flow<List<Recordatorio>>
 
     @Insert
-    suspend fun insertar(recordatorio: Recordatorio)
+    suspend fun insertar(recordatorio: Recordatorio): Long
 
     @Update
     suspend fun actualizar(recordatorio: Recordatorio)

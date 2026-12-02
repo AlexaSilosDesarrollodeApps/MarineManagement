@@ -1,6 +1,14 @@
 package com.example.marinemanagement.ui.calendario
 
+import android.Manifest
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -11,9 +19,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -21,7 +32,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -48,10 +66,22 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.example.marinemanagement.R
 import com.example.marinemanagement.ZonaTactil
+import com.example.marinemanagement.data.AppDatabase
+import com.example.marinemanagement.data.EventoCalendario
 import com.example.marinemanagement.ui.recordatorios.aviso
-import com.example.marinemanagement.ui.recordatorios.escalaSp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.abs
@@ -77,6 +107,11 @@ private const val PreviaArriba = 0.5900f
 private const val PreviaSeparacion = 0.0303f
 private const val PreviaRenglones = 6
 
+private val FormatoFecha: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+
+private fun formatearFecha(fechaIso: String): String =
+    LocalDate.parse(fechaIso, DateTimeFormatter.ofPattern("yyyy/MM/dd")).format(FormatoFecha)
+
 private fun nearestTick(targetPos: Float): Float {
     return TickPositions.minBy { abs(it - targetPos) }
 }
@@ -87,6 +122,54 @@ private fun obtenerFechaHoy(): String {
     val month = cal.get(Calendar.MONTH) + 1
     val day = cal.get(Calendar.DAY_OF_MONTH)
     return String.format(Locale.US, "%04d/%02d/%02d", year, month, day)
+}
+
+@Composable
+private fun BoxWithConstraintsScope.escalaSp(fraccion: Float): TextUnit =
+    with(LocalDensity.current) { (maxWidth * fraccion).toSp() }
+
+private fun programarNotificacionFeelings(
+    context: Context,
+    eventId: Int,
+    nombreEvento: String,
+    fecha: String,
+    hora: Int,
+    minuto: Int,
+    esAm: Boolean
+) {
+    val hora24 = when {
+        !esAm && hora < 12 -> hora + 12
+        esAm && hora == 12 -> 0
+        else -> hora
+    }
+    val localDate = LocalDate.parse(fecha, DateTimeFormatter.ofPattern("yyyy/MM/dd"))
+    val localDateTime = localDate.atTime(hora24, minuto)
+    val exactMillis = localDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+    if (exactMillis > System.currentTimeMillis()) {
+        val intent = Intent(context, FeelingsNotificationReceiver::class.java).apply {
+            putExtra("EXTRA_TITLE", nombreEvento)
+            putExtra("EXTRA_MESSAGE", "ya llegó el momento.")
+            putExtra("EXTRA_ID", eventId)
+            putExtra("EXTRA_EVENT_ID", eventId)
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            eventId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, exactMillis, pendingIntent)
+            } else {
+                alarmManager.setExact(AlarmManager.RTC_WAKEUP, exactMillis, pendingIntent)
+            }
+        } catch (_: SecurityException) {
+        }
+    }
 }
 
 private fun guardarNotaEnDocuments(
@@ -107,7 +190,7 @@ private fun guardarNotaEnDocuments(
             $descripcion
         """.trimIndent()
 
-        val fos = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+        val fos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
             val contentValues = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName)
@@ -130,7 +213,159 @@ private fun guardarNotaEnDocuments(
     }
 }
 
-@Composable // hola
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CalendarioDialog(
+    fechaActual: String?,
+    onDismiss: () -> Unit,
+    onDateSelected: (String) -> Unit
+) {
+    val hoyUtc = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val initialMillis = fechaActual?.let {
+        try {
+            LocalDate.parse(it, DateTimeFormatter.ofPattern("yyyy/MM/dd"))
+                .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        } catch (_: Exception) {
+            hoyUtc
+        }
+    } ?: hoyUtc
+
+    val estado = rememberDatePickerState(
+        initialSelectedDateMillis = initialMillis,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                utcTimeMillis >= hoyUtc
+        }
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    estado.selectedDateMillis?.let { milis ->
+                        val localDate = Instant.ofEpochMilli(milis)
+                            .atZone(ZoneOffset.UTC)
+                            .toLocalDate()
+                        val formatted = localDate.format(DateTimeFormatter.ofPattern("yyyy/MM/dd"))
+                        onDateSelected(formatted)
+                    }
+                }
+            ) { Text("Aceptar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        }
+    ) {
+        DatePicker(state = estado)
+    }
+}
+
+@Composable
+private fun SelectorHoraDialog(
+    inicialHora: Int,
+    inicialMinuto: Int,
+    inicialEsAm: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (Int, Int, Boolean) -> Unit
+) {
+    var horaTexto by rememberSaveable { mutableStateOf(if (inicialHora > 0) inicialHora.toString() else "12") }
+    var minutoTexto by rememberSaveable { mutableStateOf(String.format(Locale.US, "%02d", inicialMinuto)) }
+    var esAm by rememberSaveable { mutableStateOf(inicialEsAm) }
+    val context = LocalContext.current
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Seleccionar hora y minutos", fontFamily = FuenteApp) },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BasicTextField(
+                        value = horaTexto,
+                        onValueChange = { nuevo ->
+                            val valido = nuevo.isEmpty() || (
+                                nuevo.length <= 2 &&
+                                    nuevo.all(Char::isDigit) &&
+                                    nuevo.toInt() in 1..12
+                                )
+                            if (valido) horaTexto = nuevo
+                        },
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            color = Color.Black,
+                            fontSize = 28.sp,
+                            fontFamily = FuenteApp,
+                            textAlign = TextAlign.Center
+                        ),
+                        modifier = Modifier.size(width = 60.dp, height = 40.dp),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done
+                        )
+                    )
+                    Text(text = ":", fontSize = 28.sp, fontFamily = FuenteApp, color = Color.Black)
+                    BasicTextField(
+                        value = minutoTexto,
+                        onValueChange = { nuevo ->
+                            val valido = nuevo.isEmpty() || (
+                                nuevo.length <= 2 &&
+                                    nuevo.all(Char::isDigit) &&
+                                    nuevo.toInt() in 0..59
+                                )
+                            if (valido) minutoTexto = nuevo
+                        },
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            color = Color.Black,
+                            fontSize = 28.sp,
+                            fontFamily = FuenteApp,
+                            textAlign = TextAlign.Center
+                        ),
+                        modifier = Modifier.size(width = 60.dp, height = 40.dp),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done
+                        )
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = { esAm = true }) {
+                        Text("AM", color = if (esAm) Color.Blue else Color.Gray)
+                    }
+                    TextButton(onClick = { esAm = false }) {
+                        Text("PM", color = if (!esAm) Color.Blue else Color.Gray)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val hora = horaTexto.toIntOrNull() ?: 0
+                    val minuto = minutoTexto.toIntOrNull() ?: 0
+                    if (hora in 1..12 && minuto in 0..59) {
+                        onConfirm(hora, minuto, esAm)
+                    } else {
+                        aviso(context, "Escribe una hora válida (1-12) y minutos válidos (0-59)")
+                    }
+                }
+            ) { Text("Aceptar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
+}
+
+@Composable
 fun FeelingsScreen(
     onAtras: () -> Unit = {},
     onListo: () -> Unit = {}
@@ -140,9 +375,49 @@ fun FeelingsScreen(
 
     var sliderPosition by rememberSaveable { mutableFloatStateOf(DefaultPosition) }
     var fechaSeleccionada by rememberSaveable { mutableStateOf<String?>(null) }
+    var horaSeleccionada by rememberSaveable { mutableStateOf(12) }
+    var minutoSeleccionado by rememberSaveable { mutableStateOf(0) }
+    var esAmSeleccionado by rememberSaveable { mutableStateOf(true) }
+    var mostrarCalendario by rememberSaveable { mutableStateOf(false) }
+    var mostrarSelectorHora by rememberSaveable { mutableStateOf(false) }
+
     var nombreCalendario by rememberSaveable { mutableStateOf("") }
+    var tituloDiario by rememberSaveable { mutableStateOf("") }
     var contenidoDiario by rememberSaveable { mutableStateOf("") }
     var mostrandoDiario by rememberSaveable { mutableStateOf(false) }
+
+    if (mostrarCalendario) {
+        CalendarioDialog(
+            fechaActual = fechaSeleccionada,
+            onDismiss = { mostrarCalendario = false },
+            onDateSelected = { fecha ->
+                fechaSeleccionada = fecha
+                mostrarCalendario = false
+                mostrarSelectorHora = true
+            }
+        )
+    }
+
+    if (mostrarSelectorHora) {
+        SelectorHoraDialog(
+            inicialHora = horaSeleccionada,
+            inicialMinuto = minutoSeleccionado,
+            inicialEsAm = esAmSeleccionado,
+            onDismiss = { mostrarSelectorHora = false },
+            onConfirm = { hora, minuto, am ->
+                horaSeleccionada = hora
+                minutoSeleccionado = minuto
+                esAmSeleccionado = am
+                mostrarSelectorHora = false
+            }
+        )
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        procesarListo(context, nombreCalendario, fechaSeleccionada, horaSeleccionada, minutoSeleccionado, esAmSeleccionado, tituloDiario, contenidoDiario, sliderPosition, onListo)
+    }
 
     AnimatedContent(
         targetState = mostrandoDiario,
@@ -153,12 +428,12 @@ fun FeelingsScreen(
     ) { showDiario ->
         if (showDiario) {
             DiaryScreen(
-                initialTitle = nombreCalendario,
+                initialTitle = tituloDiario,
                 initialContent = contenidoDiario,
-                onNombreChanged = { nuevoNombre -> nombreCalendario = nuevoNombre },
+                onNombreChanged = { nuevoTitulo -> tituloDiario = nuevoTitulo },
                 onAtras = { mostrandoDiario = false },
                 onListo = { nuevoTitulo, nuevoContenido ->
-                    nombreCalendario = nuevoTitulo
+                    tituloDiario = nuevoTitulo
                     contenidoDiario = nuevoContenido
                     mostrandoDiario = false
                 }
@@ -244,6 +519,15 @@ fun FeelingsScreen(
                 )
 
                 val tamanoTextoFecha = escalaSp(0.045f)
+                val fechaSel = fechaSeleccionada
+                val textoFechaMostrado = if (fechaSel != null) {
+                    val sufijo = if (esAmSeleccionado) "am" else "pm"
+                    val minStr = String.format(Locale.US, "%02d", minutoSeleccionado)
+                    "${formatearFecha(fechaSel)} $horaSeleccionada:$minStr $sufijo"
+                } else {
+                    "Seleccionar fecha..."
+                }
+
                 Box(
                     modifier = Modifier
                         .offset(
@@ -259,13 +543,13 @@ fun FeelingsScreen(
                             indication = null,
                             onClick = {
                                 focusManager.clearFocus()
-                                fechaSeleccionada = obtenerFechaHoy()
+                                mostrarCalendario = true
                             }
                         ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = fechaSeleccionada ?: "Seleccionar fecha...",
+                        text = textoFechaMostrado,
                         color = Color.Black,
                         fontSize = tamanoTextoFecha,
                         fontFamily = FuenteApp,
@@ -367,36 +651,99 @@ fun FeelingsScreen(
                     left = 0.50f, top = 0.74f, right = 1.0f, bottom = 0.95f,
                     onClick = {
                         focusManager.clearFocus()
-                        if (fechaSeleccionada.isNullOrEmpty() || nombreCalendario.isBlank()) {
-                            aviso(context, "Por favor completa la fecha y el título de la nota")
+
+                        val tieneFechaYNombre = !nombreCalendario.isBlank() && fechaSeleccionada != null
+                        val tieneTituloNota = tituloDiario.isNotBlank()
+                        val tieneDescripcion = contenidoDiario.isNotBlank()
+
+                        if (tieneTituloNota && !tieneDescripcion) {
+                            aviso(context, "Por favor completa el campo de descripción del diario")
                             return@ZonaTactil
                         }
 
-                        val tickIndex = TickPositions.indexOfFirst { abs(it - sliderPosition) < 0.001f }.coerceAtLeast(0)
-                        val estadosAnimoList = listOf(
-                            "Excelente",
-                            "Bien",
-                            "Ligeramente bien",
-                            "Neutral",
-                            "Ligeramente mal",
-                            "Medianamente mal",
-                            "Muy mal",
-                            "Pésimo"
-                        )
-                        val estadoAnimo = estadosAnimoList.getOrElse(tickIndex) { "Neutral" }
-                        guardarNotaEnDocuments(
+                        if (tieneFechaYNombre) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                return@ZonaTactil
+                            }
+                        }
+
+                        procesarListo(
                             context = context,
-                            titulo = nombreCalendario,
-                            descripcion = contenidoDiario,
-                            estadoAnimo = estadoAnimo,
-                            fecha = fechaSeleccionada!!
+                            nombreCalendario = nombreCalendario,
+                            fechaSeleccionada = fechaSeleccionada,
+                            hora = horaSeleccionada,
+                            minuto = minutoSeleccionado,
+                            esAm = esAmSeleccionado,
+                            tituloDiario = tituloDiario,
+                            contenidoDiario = contenidoDiario,
+                            sliderPosition = sliderPosition,
+                            onListo = onListo
                         )
-                        onListo()
                     }
                 )
             }
         }
     }
+}
+
+private fun procesarListo(
+    context: Context,
+    nombreCalendario: String,
+    fechaSeleccionada: String?,
+    hora: Int,
+    minuto: Int,
+    esAm: Boolean,
+    tituloDiario: String,
+    contenidoDiario: String,
+    sliderPosition: Float,
+    onListo: () -> Unit
+) {
+    val tieneFechaYNombre = !nombreCalendario.isBlank() && fechaSeleccionada != null
+    if (tieneFechaYNombre) {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val eventId = AppDatabase.obtener(context).eventoCalendarioDao().insertar(
+                    EventoCalendario(
+                        titulo = nombreCalendario,
+                        fecha = fechaSeleccionada,
+                        hora = hora,
+                        minuto = minuto,
+                        esAm = esAm
+                    )
+                ).toInt()
+                programarNotificacionFeelings(context, eventId, nombreCalendario, fechaSeleccionada, hora, minuto, esAm)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    val tieneTituloYDesc = tituloDiario.isNotBlank() && contenidoDiario.isNotBlank()
+    if (tieneTituloYDesc) {
+        val tickIndex = TickPositions.indexOfFirst { abs(it - sliderPosition) < 0.001f }.coerceAtLeast(0)
+        val estadosAnimoList = listOf(
+            "Excelente",
+            "Bien",
+            "Ligeramente bien",
+            "Neutral",
+            "Ligeramente mal",
+            "Medianamente mal",
+            "Muy mal",
+            "Pésimo"
+        )
+        val estadoAnimo = estadosAnimoList.getOrElse(tickIndex) { "Neutral" }
+        guardarNotaEnDocuments(
+            context = context,
+            titulo = tituloDiario,
+            descripcion = contenidoDiario,
+            estadoAnimo = estadoAnimo,
+            fecha = fechaSeleccionada ?: obtenerFechaHoy()
+        )
+    }
+
+    onListo()
 }
 
 @Composable
