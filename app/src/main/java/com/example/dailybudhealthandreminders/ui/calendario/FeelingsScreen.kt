@@ -145,29 +145,37 @@ private fun programarNotificacionFeelings(
     val localDate = LocalDate.parse(fecha, DateTimeFormatter.ofPattern("yyyy/MM/dd"))
     val localDateTime = localDate.atTime(hora24, minuto)
     val exactMillis = localDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val targetTime = maxOf(exactMillis, System.currentTimeMillis() + 1000L)
 
     val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-    if (exactMillis > System.currentTimeMillis()) {
-        val intent = Intent(context, FeelingsNotificationReceiver::class.java).apply {
-            putExtra("EXTRA_TITLE", nombreEvento)
-            putExtra("EXTRA_MESSAGE", "ya llegó el momento.")
-            putExtra("EXTRA_ID", eventId)
-            putExtra("EXTRA_EVENT_ID", eventId)
-        }
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            eventId,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, exactMillis, pendingIntent)
+    val intent = Intent(context, FeelingsNotificationReceiver::class.java).apply {
+        putExtra("EXTRA_TITLE", nombreEvento)
+        putExtra("EXTRA_MESSAGE", "ya llegó el momento.")
+        putExtra("EXTRA_ID", eventId)
+        putExtra("EXTRA_EVENT_ID", eventId)
+    }
+    val pendingIntent = PendingIntent.getBroadcast(
+        context,
+        eventId,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (alarmManager.canScheduleExactAlarms()) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetTime, pendingIntent)
             } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, exactMillis, pendingIntent)
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetTime, pendingIntent)
             }
-        } catch (_: SecurityException) {
+        } else {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetTime, pendingIntent)
+        }
+    } catch (_: Exception) {
+        try {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetTime, pendingIntent)
+        } catch (_: Exception) {
         }
     }
 }

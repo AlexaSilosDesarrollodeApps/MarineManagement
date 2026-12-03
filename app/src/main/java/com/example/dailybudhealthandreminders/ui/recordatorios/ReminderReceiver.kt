@@ -39,7 +39,10 @@ class ReminderReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
 
         val notificationManagerCompat = NotificationManagerCompat.from(context)
-        notificationManagerCompat.notify(id, builder.build())
+        try {
+            notificationManagerCompat.notify(id, builder.build())
+        } catch (_: Exception) {
+        }
 
         if (cadaCantidad > 0) {
             val intervalMillis = when (cadaUnidad) {
@@ -49,7 +52,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 else -> 0L
             }
             if (intervalMillis > 0) {
-                val nextTriggerTime = triggerAtMillis + intervalMillis
+                val nextTriggerTime = maxOf(triggerAtMillis + intervalMillis, System.currentTimeMillis() + 1000L)
                 val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                 val nextIntent = Intent(context, ReminderReceiver::class.java).apply {
                     putExtra("EXTRA_ID", id)
@@ -65,12 +68,26 @@ class ReminderReceiver : BroadcastReceiver() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
                 try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        if (alarmManager.canScheduleExactAlarms()) {
+                            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextTriggerTime, pendingIntent)
+                        } else {
+                            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextTriggerTime, pendingIntent)
+                        }
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                         alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextTriggerTime, pendingIntent)
                     } else {
                         alarmManager.setExact(AlarmManager.RTC_WAKEUP, nextTriggerTime, pendingIntent)
                     }
-                } catch (_: SecurityException) {
+                } catch (_: Exception) {
+                    try {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextTriggerTime, pendingIntent)
+                        } else {
+                            alarmManager.set(AlarmManager.RTC_WAKEUP, nextTriggerTime, pendingIntent)
+                        }
+                    } catch (_: Exception) {
+                    }
                 }
             }
         }

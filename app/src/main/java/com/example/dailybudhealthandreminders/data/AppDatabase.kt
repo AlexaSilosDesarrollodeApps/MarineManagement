@@ -19,7 +19,7 @@ abstract class AppDatabase : RoomDatabase() {
                 instancia ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "marine_management.db"
+                    "daily_bud.db"
                 )
                     .fallbackToDestructiveMigration()
                     .build()
